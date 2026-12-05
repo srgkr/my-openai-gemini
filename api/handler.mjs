@@ -15,7 +15,7 @@ export const config = {
     "cle1",
     "cpt1",
     "dub1",
-    "dxb1",
+    //"dxb1",
     "fra1",
     "gru1",
     //"hkg1",
@@ -28,5 +28,6 @@ export const config = {
     "sfo1",
     "sin1",
     "syd1",
+    "yul1",
   ],
 };
