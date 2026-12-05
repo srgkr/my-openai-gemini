@@ -10,27 +10,39 @@ export default {
       return new Response(err.message, fixCors({ status: err.status ?? 500 }));
     };
     try {
+      // Универсальное извлечение API-ключа
       const auth = request.headers.get("Authorization");
-      const apiKey = auth?.split(" ")[1];
+      const bearerKey = auth ? (auth.startsWith("Bearer ") ? auth.slice(7).trim() : auth) : null;
+      const { pathname, searchParams } = new URL(request.url);
+
+      const apiKey =
+        bearerKey ||
+        request.headers.get("x-goog-api-key") ||
+        request.headers.get("x-api-key") ||
+        request.headers.get("gemini-api-key") ||
+        searchParams.get("key") ||
+        process.env.GEMINI_API_KEY;
+
+      if (!apiKey && pathname !== "/") {
+        throw new HttpError("API key is missing. Pass it via Authorization header or X-goog-api-key.", 401);
+      }
+
       const assert = (success) => {
         if (!success) {
           throw new HttpError("The specified HTTP method is not allowed for the requested resource", 400);
         }
       };
-      const { pathname } = new URL(request.url);
+
       switch (true) {
         case pathname.endsWith("/chat/completions"):
           assert(request.method === "POST");
-          return handleCompletions(await request.json(), apiKey)
-            .catch(errHandler);
+          return handleCompletions(await request.json(), apiKey).catch(errHandler);
         case pathname.endsWith("/embeddings"):
           assert(request.method === "POST");
-          return handleEmbeddings(await request.json(), apiKey)
-            .catch(errHandler);
+          return handleEmbeddings(await request.json(), apiKey).catch(errHandler);
         case pathname.endsWith("/models"):
           assert(request.method === "GET");
-          return handleModels(apiKey)
-            .catch(errHandler);
+          return handleModels(apiKey).catch(errHandler);
         default:
           throw new HttpError("404 Not Found", 404);
       }
